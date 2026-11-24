@@ -1,0 +1,12 @@
+# Antigravity Bridge — shared Antigravity task service
+
+- `lib/antigravity.mjs`: everything about the Antigravity CLI (`agy`) and ACP protocol (finding `agy`, parsing models/agents/projects/settings, the `agy acp` stdio JSON-RPC 2.0 client, turn updates, approvals/questions, steering and cancellation). `service/service.mjs`: the HTTP job service. `lib/client.mjs`: what callers import from the installed runtime. `docs/protocol.md` is the contract; change it together with the code and bump `PROTOCOL` in `lib/common.mjs` for breaking changes only.
+- Callers are agents and desktop apps. Nothing caller-specific belongs here: no panes, wake-ups or UI layout. Each caller passes its own `client` name and sees only its own jobs.
+- Runs speak ACP v1 JSON-RPC over stdio to `agy acp`, one process per job, ended cleanly via `session/close` when the turn settles. Spawned subprocesses set `AGY_CLI_DISABLE_AUTO_UPDATE=true` so concurrent runs do not contend on `update.lock`.
+- CLI sessions live under `~/.gemini/antigravity-cli/` (or `ANTIGRAVITY_BRIDGE_APP_DATA_DIR`, a relative folder name under `~/.gemini/`), keeping background jobs out of the Antigravity Desktop App sidebar (`~/.gemini/antigravity/`).
+- `agy acp`'s `session/resume` resets model, thinking level and mode to defaults; the bridge persists each session's last effective settings in `sessions.json` and reapplies them (`model`, then `thought_level`, then `mode`) on `resume`. Always set `model` before `thought_level`.
+- `agy acp` exposes `session/request_permission` and `elicitation/create` (`ask_question`). Unattended jobs (`interaction: "auto"`, default) cleanly decline unexpected prompts and record a `warning`; interactive jobs (`interaction: "interactive"`) pause as `waiting-approval` / `waiting-user` until the caller answers through `respond` (or `cancel`).
+- `agy acp` has no `session/delete` RPC; never delete `~/.gemini/antigravity-cli/` SQLite/protobuf files by hand. `forget` drops only the calling client's ended bridge records.
+- A run lives in the service process, so an active job does not survive a service restart: it ends as `interrupted` and its session can be resumed. Never kill a running job to upgrade: `shutdown` is refused while jobs run.
+- Tests use `tests/fake-agy.mjs`; never call a real model from unit tests. Run `npm test`, then `node setup.mjs` to install the runtime callers load.
+- Release through Git tags once published; do not move tags or force push. No user-specific absolute paths in sources.
