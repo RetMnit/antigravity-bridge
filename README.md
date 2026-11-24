@@ -9,6 +9,8 @@ Bridge runs use Antigravity CLI's storage (`~/.gemini/antigravity-cli/`), keepin
 Needs Windows (or Node.js 22+ host), Node.js 22+, and Antigravity CLI (`agy`) installed and signed in (`irm https://antigravity.google/cli/install.ps1 | iex`, or set `ANTIGRAVITY_BRIDGE_AGY`).
 
 ```bash
+git clone https://github.com/RetMnit/antigravity-bridge.git
+cd antigravity-bridge
 node setup.mjs
 ```
 
