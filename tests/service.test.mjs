@@ -55,7 +55,7 @@ const { createService, serve } = await import('../service/service.mjs');
 const { connect } = await import('../lib/client.mjs');
 const { antigravityRunner, normalizeAcpCwd, parseModelList, parseAgentList } = await import('../lib/antigravity.mjs');
 
-function makeService(name, extra = {}) {
+function makeService(name, extra = {}, env = {}) {
   const state = path.join(temp, name);
   let service;
   const runner = antigravityRunner({
@@ -64,7 +64,8 @@ function makeService(name, extra = {}) {
     onSession: job => service?.recordSession(job),
     binary: () => process.execPath,
     prefix: [path.join(here, 'fake-agy.mjs')],
-    env: { FAKE_AGY_STORE: fakeStore },
+    env: { FAKE_AGY_STORE: fakeStore, ...env },
+    appDataDir: 'antigravity-cli',
   });
   service = createService({ state, runner, ...extra });
   const call = (method, params = {}) => service.methods[method]({ client: 'alpha', ...params });
@@ -102,6 +103,21 @@ test('helper parsers normalize Windows ACP paths, models, and agents', () => {
   assert.deepEqual(parseAgentList('code-reviewer\tReviews diffs\n'), [
     { id: 'code-reviewer', name: 'code-reviewer', description: 'Reviews diffs' },
   ]);
+});
+
+test('usage reads native CLI output, supports the older format, and redacts errors', async t => {
+  for (const version of ['1.5.30', '1.5.16', 'unknown']) {
+    const { call, service } = makeService('quota-' + version, {}, { FAKE_AGY_VERSION: version });
+    t.after(() => service.close());
+    assert.equal((await call('health')).capabilities.quota, true);
+    if (version === 'unknown') {
+      await assert.rejects(call('quota'), { code: 'antigravity/quota-unavailable', message: 'Antigravity usage unavailable' });
+    } else {
+      assert.deepEqual(await call('quota'), { mode: 'subscription', groups: [
+        { id: 'agy-0', name: 'Gemini', windows: [{ window: 'weekly', remainingPercent: 94 }] },
+      ] });
+    }
+  }
 });
 
 test('start, idempotency, client isolation, catalog, and project multi-root resolution', async t => {
@@ -156,7 +172,14 @@ test('start, idempotency, client isolation, catalog, and project multi-root reso
   assert.equal(done.plan.length, 2);
 
   // Verify launch flags reached fake-agy and non-delta events were archived in events.jsonl.
-  const eventsRaw = fs.readFileSync(path.join(state, 'jobs', done.jobId, 'events.jsonl'), 'utf8');
+  // The terminal job update can arrive before the asynchronous trace writer drains.
+  const trace = path.join(state, 'jobs', done.jobId, 'events.jsonl');
+  let eventsRaw = '';
+  for (let attempt = 0; attempt < 100; attempt++) {
+    eventsRaw = fs.readFileSync(trace, 'utf8');
+    if (eventsRaw.includes('call_meta')) break;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
   assert.ok(eventsRaw.includes('\\"sandbox\\":true'));
   assert.ok(eventsRaw.includes('\\"bypass\\":true'));
   assert.ok(eventsRaw.includes('\\"agent\\":\\"code-reviewer\\"'));

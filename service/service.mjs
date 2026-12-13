@@ -18,6 +18,7 @@ const RETAIN_DAYS = 30;
 const RETAIN_PER_CLIENT = 500;
 
 const CAPABILITIES = {
+  quota: true,
   steer: true,
   cancel: true,
   interactiveApproval: true,
@@ -248,6 +249,10 @@ export function createService({ state = STATE, runner, appDataDir, clock = Date.
     }),
 
     catalog: async params => getCatalog(Boolean(params?.refresh)),
+    quota: async () => {
+      try { return await runner.quota(); }
+      catch { throw new BridgeError('antigravity/quota-unavailable', 'Antigravity usage unavailable'); }
+    },
 
     sessions: async params => {
       const client = params.client === undefined ? undefined : clientOf(params);

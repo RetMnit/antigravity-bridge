@@ -8,7 +8,16 @@ const argv = process.argv.slice(2);
 const sub = argv[0];
 
 if (sub === '--version') {
-  process.stdout.write('1.5.16\n');
+  process.stdout.write((process.env.FAKE_AGY_VERSION ?? '1.5.30') + '\n');
+  process.exit(0);
+}
+
+if (sub === 'usage' || sub === '-p') {
+  if (process.env.AGY_CLI_DISABLE_AUTO_UPDATE !== 'true') process.exit(1);
+  const groups = [{ name: 'Gemini', buckets: [{ window: 'weekly', remaining_fraction: 0.94 }] }];
+  process.stdout.write(JSON.stringify(sub === 'usage'
+    ? { groups, email: 'hidden@example.com' }
+    : { num_turns: 0, command: { name: 'usage', data: { groups } } }));
   process.exit(0);
 }
 

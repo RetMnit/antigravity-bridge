@@ -1,6 +1,6 @@
 {
   "name": "@retmnit/antigravity-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local Antigravity task service: run, resume, steer, watch, interact with and cancel Antigravity ACP turns for any agent or desktop app.",

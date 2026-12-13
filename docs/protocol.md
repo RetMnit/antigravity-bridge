@@ -35,6 +35,7 @@ Every job method takes `client`, a short lowercase name of the caller (`my-app`,
 | Method | Params | Result |
 | --- | --- | --- |
 | `health` | — | `{ version, protocol, pid, active, instanceId, agyVersion, capabilities }` |
+| `quota` | — | `{ mode: "subscription", groups: [{ id, name, modelIds?, windows: [{ window: "5h" or "weekly", remainingPercent, resetsAt? }] }] }`. Reset times are UTC ISO strings. Uses `agy usage --json` on 1.5.22+ and the built-in `/usage` command on 1.5.16–21. Unknown versions, other profiles, or missing readings raise `antigravity/quota-unavailable`. A missing window is never treated as zero. |
 | `catalog` | `refresh?` | `{ models: [{ id, name, efforts, defaultEffort }], agents: [{ id, name, description? }], modes, permissions, interactions, projects: [{ id, name, root, roots }], defaults }` |
 | `sessions` | `client?`, `query?`, `workspace?`, `bridgeOnly?`, `limit?` | `{ sessions: [{ sessionId, workspace, title, updatedAt, createdAt?, originator, client?, settings?, activeJobId? }] }` |
 | `start` | `client`, `requestId`, `prompt`, `title?`, `workspace` or `project`, `addDirs?`, `model?`, `effort?`, `mode?`, `sandbox?`, `permission?`, `interaction?`, `agent?`, `meta?` | job |

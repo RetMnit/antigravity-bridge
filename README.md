@@ -29,6 +29,8 @@ const { root } = JSON.parse(fs.readFileSync(path.join(state, 'install.json'), 'u
 const { connect } = await import(pathToFileURL(path.join(root, 'lib/client.mjs')).href);
 
 const bridge = await connect();
+// Read-only. No model turn or raw account response.
+const quota = await bridge.call('quota');
 const job = await bridge.call('start', {
   client: 'my-app',
   requestId: 'task-1',
